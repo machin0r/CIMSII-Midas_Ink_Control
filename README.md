@@ -11,6 +11,7 @@ This program requires the use of [pySerial](https://github.com/pyserial/pyserial
 
 1) Create a ``Midas`` object
 ``` python
+import serial
 import midas_comms
 
 Midas = midas_comms.Midas()
@@ -24,17 +25,17 @@ Midas.create_serial_connection('/dev/ttyUSB0')
 Midas.create_serial_connection('/dev/ttyUSB0', baudrate=115200,
                                  stopbits=serial.STOPBITS_ONE,
                                  parity=serial.PARITY_NONE,
-                                 databits=serial.EIGHTBITS, timeout=2):
+                                 databits=serial.EIGHTBITS, timeout=1)
 ```
-3) The different parameters of the Midas can be accessed through different sub-classes, as well as some through the main Midas class:
+3) The different parameters of the Midas can be accessed through different sub-objects, as well as some through the main Midas class:
 
 ``` python
-Midas() - general control and information
-Midas.Status() - alarms and status bits
-Midas.Pressures() - infeed, meniscus  parameters
-Midas.Temperatures() - heater parameters
-Midas.Pumps() - recirc and meiscus pumps
-Midas.Purge() - purge pressures and control
+Midas - general control and information
+Midas.status - alarms and status bits
+Midas.pressures - infeed, meniscus  parameters
+Midas.temperature - heater parameters
+Midas.pumps - recirc and meiscus pumps
+Midas.purge - purge pressures and control
 ```
 
 # Common Enable Bits Combinations
