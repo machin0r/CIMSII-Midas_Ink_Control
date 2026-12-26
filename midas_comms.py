@@ -5,14 +5,27 @@ it should be left as the default 0 (or not passed as an argument) for single sys
 The Midas has an odd quirk where there has to be a 4ms delay between each character on the write
 """
 
+import logging
 import time
 import serial
 
 
 class MidasError(Exception):
     """
-    The Midas rejected a command or did not reply in time
+    The Midas rejected a command or did not send a readable reply in time
     """
+
+
+def read_back(getter, node_id: int):
+    """
+    Refreshes a value after it was set. The set has already succeeded, so a
+    failure here is logged rather than raised
+    """
+    try:
+        getter(node_id)
+    except MidasError as ex:
+        logging.getLogger(__name__).warning(
+            "Value was set but %s failed: %s", getter.__name__, ex)
 
 
 class MidasSerial:
@@ -67,9 +80,13 @@ class MidasSerial:
         """
         Reads the response from the Midas to check if the command was successful
         If it was, returns "True" for a set command, and the requested value for get command
-        Raises MidasError if the command is rejected or the reply times out
+        Raises MidasError if the command is rejected, or the reply times out or is unreadable
         """
-        response = self.serial.read_until(expected=b'\r').decode("utf-8")
+        reply = self.serial.read_until(expected=b'\r')
+        try:
+            response = reply.decode("utf-8")
+        except UnicodeDecodeError as ex:
+            raise MidasError(f"Unreadable reply {reply!r}") from ex
         if not response.endswith("\r"):
             raise MidasError(f"Timed out waiting for a reply, received {response!r}")
 
@@ -279,7 +296,7 @@ class Status:
         midas_response = self.serialconn.serial_response("set")
         if midas_response is True:
             self.alarm_masks['demand'] = alarm_mask
-            self.get_alarm_masks(node_id)
+            read_back(self.get_alarm_masks, node_id)
         return midas_response
 
     def get_critical_alarms(self, node_id: int = 0):
@@ -335,7 +352,7 @@ class Status:
         midas_response = self.serialconn.serial_response("set")
         if midas_response is True:
             self.critical_alarms['demand'] = alarm_mask
-            self.get_critical_alarms(node_id)
+            read_back(self.get_critical_alarms, node_id)
         return midas_response
 
     def clear_alarms(self, node_id: int = 0):
@@ -346,7 +363,7 @@ class Status:
         self.serialconn.serial_write(command, node_id)
         midas_response = self.serialconn.serial_response("set")
         if midas_response is True:
-            self.get_alarms(node_id)
+            read_back(self.get_alarms, node_id)
         return midas_response
 
     def get_fill_cycles(self, node_id: int = 0):
@@ -393,7 +410,7 @@ class Pressures:
         midas_response = self.serialconn.serial_response("set")
         if midas_response is True:
             self.return_pressure['demand'] = pressure
-            self.get_return_pressure(node_id)
+            read_back(self.get_return_pressure, node_id)
         return midas_response
 
     def get_non_recirc_meniscus_pressure(self, node_id: int = 0):
@@ -419,7 +436,7 @@ class Pressures:
         midas_response = self.serialconn.serial_response("set")
         if midas_response is True:
             self.non_recirc_meniscus_pressure['demand'] = pressure
-            self.get_non_recirc_meniscus_pressure(node_id)
+            read_back(self.get_non_recirc_meniscus_pressure, node_id)
         return midas_response
 
     def get_infeed_pressure(self, node_id: int = 0):
@@ -441,7 +458,7 @@ class Pressures:
         midas_response = self.serialconn.serial_response("set")
         if midas_response is True:
             self.infeed_pressure['demand'] = pressure
-            self.get_infeed_pressure(node_id)
+            read_back(self.get_infeed_pressure, node_id)
         return midas_response
 
     def get_pressure_sensor_type(self, node_id: int = 0):
@@ -464,7 +481,7 @@ class Pressures:
         midas_response = self.serialconn.serial_response("set")
         if midas_response is True:
             self.pressure_sensor_type['demand'] = sensor_type
-            self.get_pressure_sensor_type(node_id)
+            read_back(self.get_pressure_sensor_type, node_id)
         return midas_response
 
 
@@ -512,7 +529,7 @@ class Temperatures:
         midas_response = self.serialconn.serial_response("set")
         if midas_response is True:
             self.tank_temperature['demand'] = temperature
-            self.get_tank_temperature(node_id)
+            read_back(self.get_tank_temperature, node_id)
         return midas_response
 
     def get_aux_temperture(self, node_id: int = 0):
@@ -534,7 +551,7 @@ class Temperatures:
         midas_response = self.serialconn.serial_response("set")
         if midas_response is True:
             self.aux_temp['demand'] = temperature
-            self.get_aux_temperture(node_id)
+            read_back(self.get_aux_temperture, node_id)
         return midas_response
 
     def get_preheat_time(self, node_id: int = 0):
@@ -556,7 +573,7 @@ class Temperatures:
         midas_response = self.serialconn.serial_response("set")
         if midas_response is True:
             self.preheat_time['demand'] = time
-            self.get_preheat_time(node_id)
+            read_back(self.get_preheat_time, node_id)
         return midas_response
 
     def get_heater_1_duty(self, node_id: int = 0):
@@ -578,7 +595,7 @@ class Temperatures:
         midas_response = self.serialconn.serial_response("set")
         if midas_response is True:
             self.heater_1_duty['demand'] = duty
-            self.get_heater_1_duty(node_id)
+            read_back(self.get_heater_1_duty, node_id)
         return midas_response
 
     def get_heater_2_duty(self, node_id: int = 0):
@@ -600,7 +617,7 @@ class Temperatures:
         midas_response = self.serialconn.serial_response("set")
         if midas_response is True:
             self.heater_2_duty['demand'] = duty
-            self.get_heater_2_duty(node_id)
+            read_back(self.get_heater_2_duty, node_id)
         return midas_response
 
 
@@ -638,7 +655,7 @@ class Pumps:
         midas_response = self.serialconn.serial_response("set")
         if midas_response is True:
             self.pump_timeout['demand'] = timeout
-            self.get_pump_timeout(node_id)
+            read_back(self.get_pump_timeout, node_id)
         return midas_response
 
     def get_manual_recirc_speed(self, node_id: int = 0):
@@ -661,7 +678,7 @@ class Pumps:
         midas_response = self.serialconn.serial_response("set")
         if midas_response is True:
             self.manual_recirc_speed['demand'] = speed
-            self.get_manual_recirc_speed(node_id)
+            read_back(self.get_manual_recirc_speed, node_id)
         return midas_response
 
     def get_fill_speed(self, node_id: int = 0):
@@ -683,7 +700,7 @@ class Pumps:
         midas_response = self.serialconn.serial_response("set")
         if midas_response is True:
             self.fill_speed['demand'] = speed
-            self.get_fill_speed(node_id)
+            read_back(self.get_fill_speed, node_id)
         return midas_response
 
     def get_recirc_pump_command(self, node_id: int = 0):
@@ -717,7 +734,7 @@ class Pumps:
         midas_response = self.serialconn.serial_response("set")
         if midas_response is True:
             self.manual_meniscus_state['demand'] = enable
-            self.get_manual_meniscus(node_id)
+            read_back(self.get_manual_meniscus, node_id)
         return midas_response
 
     def get_meniscus_pump_command(self, node_id: int = 0):
@@ -762,7 +779,7 @@ class Purge:
         midas_response = self.serialconn.serial_response("set")
         if midas_response is True:
             self.purge_pressure['demand'] = pressure
-            self.get_purge_pressure(node_id)
+            read_back(self.get_purge_pressure, node_id)
         return midas_response
 
     def get_purge_status(self, node_id: int = 0):
@@ -791,7 +808,7 @@ class Purge:
         midas_response = self.serialconn.serial_response("set")
         if midas_response is True:
             self.purge_type['demand'] = purge_type
-            self.get_purge_status(node_id)
+            read_back(self.get_purge_status, node_id)
         return midas_response
 
     def get_purge_time(self, node_id: int = 0):
@@ -813,7 +830,7 @@ class Purge:
         midas_response = self.serialconn.serial_response("set")
         if midas_response is True:
             self.purge_time['demand'] = time
-            self.get_purge_time(node_id)
+            read_back(self.get_purge_time, node_id)
         return midas_response
 
     def get_local_purge_time(self, node_id: int = 0):
@@ -836,7 +853,7 @@ class Purge:
         midas_response = self.serialconn.serial_response("set")
         if midas_response is True:
             self.local_purge_time['demand'] = time
-            self.get_local_purge_time(node_id)
+            read_back(self.get_local_purge_time, node_id)
         return midas_response
 
 
@@ -943,7 +960,7 @@ class Midas:
         midas_response = self.serialconn.serial_response("set")
         if midas_response is True:
             self.bypass_time['demand'] = time
-            self.get_bypass_time(node_id)
+            read_back(self.get_bypass_time, node_id)
         return midas_response
 
     def set_startup_function(self, function: str, node_id: int = 0):
@@ -987,7 +1004,7 @@ class Midas:
         midas_response = self.serialconn.serial_response("set")
         if midas_response is True:
             self.drain_status['demand'] = drain_type
-            self.get_drain_status(node_id)
+            read_back(self.get_drain_status, node_id)
         return midas_response
 
     def get_prime_system_status(self, node_id: int = 0):
@@ -1011,7 +1028,7 @@ class Midas:
         midas_response = self.serialconn.serial_response("set")
         if midas_response is True:
             self.prime_state['demand'] = enable
-            self.get_prime_system_status(node_id)
+            read_back(self.get_prime_system_status, node_id)
         return midas_response
 
     def get_network_id(self, node_id: int = 0):
@@ -1033,7 +1050,8 @@ class Midas:
         midas_response = self.serialconn.serial_response("set")
         if midas_response is True:
             self.network_id = network_id
-            self.get_network_id(node_id)
+            # A networked Midas now answers to its new ID
+            read_back(self.get_network_id, int(network_id) if node_id else 0)
         return midas_response
 
     def get_enable_bits(self, node_id: int = 0):
@@ -1087,7 +1105,7 @@ class Midas:
         midas_response = self.serialconn.serial_response("set")
         if midas_response is True:
             self.enable_bits['demand'] = enable_bits
-            self.get_enable_bits(node_id)
+            read_back(self.get_enable_bits, node_id)
         return midas_response
 
     def get_extended_enable_bits(self, node_id: int = 0):
@@ -1142,7 +1160,7 @@ class Midas:
         midas_response = self.serialconn.serial_response("set")
         if midas_response is True:
             self.extended_enable_bits['demand'] = enable_bits
-            self.get_extended_enable_bits(node_id)
+            read_back(self.get_extended_enable_bits, node_id)
         return midas_response
 
     def get_dynamic_calibration_state(self, node_id: int = 0):
@@ -1166,5 +1184,5 @@ class Midas:
         midas_response = self.serialconn.serial_response("set")
         if midas_response is True:
             self.dynamic_calibration_state['demand'] = calibration
-            self.get_dynamic_calibration_state(node_id)
+            read_back(self.get_dynamic_calibration_state, node_id)
         return midas_response

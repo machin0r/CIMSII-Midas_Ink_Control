@@ -46,6 +46,10 @@ class ReplyTest(unittest.TestCase):
             with self.assertRaises(midas_comms.MidasError):
                 reply(data, "get")
 
+    def test_garbled_reply_raises(self):
+        with self.assertRaises(midas_comms.MidasError):
+            reply(b"A,\xff,\r", "get")
+
     def test_write_to_closed_port_raises(self):
         conn = midas_comms.MidasSerial("port", 115200, 1, "N", 8, 1)
         conn.serial = serial.Serial()
