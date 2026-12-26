@@ -7,7 +7,12 @@ The Midas has an odd quirk where there has to be a 4ms delay between each charac
 
 import time
 import serial
-from serial import SerialException
+
+
+class MidasError(Exception):
+    """
+    The Midas rejected a command or did not reply in time
+    """
 
 
 class MidasSerial:
@@ -54,33 +59,26 @@ class MidasSerial:
         if node_id != 0:
             network_address = chr(ord('@') + node_id)
             command = network_address + command
-        if self.serial.is_open:
-            for char in command:
-                self.serial.write(bytes(char, 'utf-8'))
-                time.sleep(0.004)
+        for char in command:
+            self.serial.write(bytes(char, 'utf-8'))
+            time.sleep(0.004)
 
     def serial_response(self, response_type):
         """
         Reads the response from the Midas to check if the command was successful
         If it was, returns "True" for a set command, and the requested value for get command
+        Raises MidasError if the command is rejected or the reply times out
         """
-        try:
-            response = self.serial.read_until(expected=b'\r').decode("utf-8")
-        except TimeoutError as ex:
-            print(f'Error: Timeout, exception: {ex}')
-            return ex
-        except SerialException as ex:
-            print(f'Error: Port Closed, exception: {ex}')
-            return ex
+        response = self.serial.read_until(expected=b'\r').decode("utf-8")
+        if not response.endswith("\r"):
+            raise MidasError(f"Timed out waiting for a reply, received {response!r}")
 
         response = response.rstrip("\r").rstrip(",")
 
         if response.endswith("?"):
-            print("Bad Command, not understood")
-            return "?,C"
+            raise MidasError("Bad command, not understood")
         if response.endswith(">"):
-            print("Bad Command, data missing")
-            return "<,C"
+            raise MidasError("Bad command, data missing")
         if response_type == "set":
             return bool(response == ",A")  # True if set correctly
         if response_type == "get":
@@ -165,7 +163,7 @@ class Status:
             case "70":
                 self.error_desc = "70 - i2c read erro"
             case _:
-                self.error_desc = "No response"
+                self.error_desc = f"{error_code} - Unknown error"
 
         return self.error_desc
 
