@@ -143,7 +143,7 @@ class Status:
 
     def get_last_error_code(self, node_id: int = 0):
         """
-        laser error code that is present on the Midas
+        Last error code that is present on the Midas
         returns string
         """
         self.serialconn.serial_write("SLE?\r", node_id)
@@ -518,7 +518,7 @@ class Temperatures:
             self.get_tank_temperature(node_id)
         return midas_response
 
-    def get_aux_temperture(self, node_id: int = 0):
+    def get_aux_temperature(self, node_id: int = 0):
         """
         Read current target auxiliary heater temperature (450 only)
         Degrees C (0-60)
@@ -527,7 +527,7 @@ class Temperatures:
         self.aux_temp['actual'] = self.serialconn.serial_response("get")
         return self.aux_temp['actual']
 
-    def set_aux_temperture(self, temperature: str, node_id: int = 0):
+    def set_aux_temperature(self, temperature: str, node_id: int = 0):
         """
         Set current target auxiliary heater temperature (450 only)
         Degrees C (0-60)
@@ -537,7 +537,7 @@ class Temperatures:
         midas_response = self.serialconn.serial_response("set")
         if midas_response is True:
             self.aux_temp['demand'] = temperature
-            self.get_aux_temperture(node_id)
+            self.get_aux_temperature(node_id)
         return midas_response
 
     def get_preheat_time(self, node_id: int = 0):
@@ -777,7 +777,7 @@ class Purge:
         self.purge_type['actual'] = self.serialconn.serial_response("get")
         return self.purge_type['actual']
 
-    def triger_purge(self, purge_type: str, node_id: int = 0):
+    def trigger_purge(self, purge_type: str, node_id: int = 0):
         """
         Trigger a purge cycle of type specified by the parameter
         Parameter
@@ -875,7 +875,7 @@ class Midas:
                                  parity: float = serial.PARITY_NONE,
                                  databits: float = serial.EIGHTBITS, timeout=1):
         """
-        Create an instance of the MidasSerial class to talk to laser
+        Create an instance of the MidasSerial class to talk to the Midas
         Default serial settings
         """
         self.serialconn = MidasSerial(port, baudrate, stopbits,
@@ -884,7 +884,7 @@ class Midas:
 
     def close_serial(self):
         """
-        Close the connection with the laser
+        Close the connection with the Midas
         """
         self.serialconn.close_connection()
 
