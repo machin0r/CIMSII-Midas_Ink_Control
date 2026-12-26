@@ -5,7 +5,7 @@ This library uses RS422 communication with the CIMS II/Midas ink system.
 
 # Dependencies
 
-This program requires the use of [pySerial](https://github.com/pyserial/pyserial)
+This program requires Python 3.10 or newer and the use of [pySerial](https://github.com/pyserial/pyserial)
 
 # Usage
 

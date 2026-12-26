@@ -1,0 +1,14 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "midas-comms"
+version = "0.1.0"
+description = "Python library for communicating with a Megnajet/Xaar CIMS II/HV/Midas ink system"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["pyserial>=3.5"]
+
+[tool.setuptools]
+py-modules = ["midas_comms"]
