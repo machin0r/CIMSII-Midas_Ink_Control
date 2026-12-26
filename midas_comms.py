@@ -10,12 +10,16 @@ import serial
 from serial import SerialException
 
 
-def check_range(value: str, low: int, high: int):
+def check_range(value: str, low: int, high: int, decimals: bool = False):
     """
-    Raises ValueError if the value is outside the range the Midas accepts
+    Raises ValueError unless the value is plain digits (with a decimal part
+    if decimals is True) within the range the Midas accepts
     """
-    if not low <= float(value) <= high:
-        raise ValueError(f"{value} is outside the range {low}-{high}")
+    parts = value.split(".", 1) if decimals else [value]
+    plain = all(part.isascii() and part.isdigit() for part in parts)
+    if not plain or not low <= float(value) <= high:
+        kind = "number" if decimals else "whole number"
+        raise ValueError(f"{value!r} is not a {kind} in the range {low}-{high}")
 
 
 class MidasSerial:
@@ -521,7 +525,7 @@ class Temperatures:
         Set current target tank heater temperature
         Degrees C (0-60)
         """
-        check_range(temperature, 0, 60)
+        check_range(temperature, 0, 60, decimals=True)
         command = "SHT," + temperature + "\r"
         self.serialconn.serial_write(command, node_id)
         midas_response = self.serialconn.serial_response("set")
@@ -544,7 +548,7 @@ class Temperatures:
         Set current target auxiliary heater temperature (450 only)
         Degrees C (0-60)
         """
-        check_range(temperature, 0, 60)
+        check_range(temperature, 0, 60, decimals=True)
         command = "SH2," + temperature + "\r"
         self.serialconn.serial_write(command, node_id)
         midas_response = self.serialconn.serial_response("set")

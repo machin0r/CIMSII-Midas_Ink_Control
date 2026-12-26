@@ -15,9 +15,14 @@ class RangeTest(unittest.TestCase):
             self.assertIs(self.temperatures.set_tank_temperature(value), True)
 
     def test_out_of_range_is_never_sent(self):
-        for value in ("-1", "61", "nan", "hot"):
+        for value in ("-1", "61", "nan", "hot", "1e1", "1_0", " 5", "5\r", ""):
             with self.assertRaises(ValueError):
                 self.temperatures.set_tank_temperature(value)
+        self.conn.serial_write.assert_not_called()
+
+    def test_whole_number_settings_reject_decimals(self):
+        with self.assertRaises(ValueError):
+            midas_comms.Pumps(self.conn).set_fill_speed("1.5")
         self.conn.serial_write.assert_not_called()
 
 
