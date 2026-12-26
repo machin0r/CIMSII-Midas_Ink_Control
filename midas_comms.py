@@ -65,7 +65,7 @@ class MidasSerial:
         If it was, returns "True" for a set command, and the requested value for get command
         """
         try:
-            response = self.serial.read_until(expected='C').decode("utf-8")
+            response = self.serial.read_until(expected=b'\r').decode("utf-8")
         except TimeoutError as ex:
             print(f'Error: Timeout, exception: {ex}')
             return ex
@@ -73,19 +73,18 @@ class MidasSerial:
             print(f'Error: Port Closed, exception: {ex}')
             return ex
 
-        response_check = response[len(response) - 3, 1]
+        response = response.rstrip("\r").rstrip(",")
 
-        if response_check == "?":
+        if response.endswith("?"):
             print("Bad Command, not understood")
             return "?,C"
-        if response_check == ">":
+        if response.endswith(">"):
             print("Bad Command, data missing")
             return "<,C"
         if response_type == "set":
-            return bool(response == ",A,C")  # True if set correctly
+            return bool(response == ",A")  # True if set correctly
         if response_type == "get":
-            response_information = response[2, (len(response) - 2)]
-            return response_information
+            return response[2:]
         return "None"
 
 
