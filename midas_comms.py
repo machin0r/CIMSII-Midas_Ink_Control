@@ -815,7 +815,7 @@ class Purge:
     def get_purge_time(self, node_id: int = 0):
         """
         Read purge time in 0.1 seconds
-        0.1 seconds (0-255), e.g 30 is 0.3s
+        0.1 seconds (0-255), e.g 30 is 3s
         """
         self.serialconn.serial_write("SPT?\r", node_id)
         self.purge_time['actual'] = self.serialconn.serial_response("get")
@@ -824,7 +824,7 @@ class Purge:
     def set_purge_time(self, time: str, node_id: int = 0):
         """
         Set purge time in 0.1 seconds
-        0.1 seconds (0-255), e.g 30 is 0.3s
+        0.1 seconds (0-255), e.g 30 is 3s
         """
         command = "SPT," + time + "\r"
         self.serialconn.serial_write(command, node_id)
