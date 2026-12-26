@@ -908,7 +908,7 @@ class Midas:
         Firmware version number
         String
         """
-        self.serialconn.serial_write("SVN?\r", node_id)
+        self.serialconn.serial_write("SFW?\r", node_id)
         self.firmware_version = self.serialconn.serial_response("get")
         return self.firmware_version
 
