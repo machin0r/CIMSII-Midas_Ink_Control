@@ -28,6 +28,18 @@ def read_back(getter, node_id: int):
             "Value was set but %s failed: %s", getter.__name__, ex)
 
 
+def check_range(value: str, low: int, high: int, decimals: bool = False):
+    """
+    Raises ValueError unless the value is plain digits (with a decimal part
+    if decimals is True) within the range the Midas accepts
+    """
+    parts = value.split(".", 1) if decimals else [value]
+    plain = all(part.isascii() and part.isdigit() for part in parts)
+    if not plain or not low <= float(value) <= high:
+        kind = "number" if decimals else "whole number"
+        raise ValueError(f"{value!r} is not a {kind} in the range {low}-{high}")
+
+
 class MidasSerial:
     """
     This object controls the serial communications with the Midas ink delivery
@@ -406,6 +418,7 @@ class Pressures:
         (on recirculating systems this is the recirculating meniscus)
         System scaled units (0-1500) value = 10 x pressure[mbar]
         """
+        check_range(pressure, 0, 1500)
         command = "SVP," + pressure + "\r"
         self.serialconn.serial_write(command, node_id)
         midas_response = self.serialconn.serial_response("set")
@@ -432,6 +445,7 @@ class Pressures:
         (on recirculating systems this is the NON recirculating meniscus)
         System scaled units (0-1500) value = 10 x pressure[mbar]
         """
+        check_range(pressure, 0, 1500)
         command = "SV2," + pressure + "\r"
         self.serialconn.serial_write(command, node_id)
         midas_response = self.serialconn.serial_response("set")
@@ -454,6 +468,7 @@ class Pressures:
         Set current target recirculation pump pressure in mbar
         mbar (0-255)
         """
+        check_range(pressure, 0, 255)
         command = "SRS," + pressure + "\r"
         self.serialconn.serial_write(command, node_id)
         midas_response = self.serialconn.serial_response("set")
@@ -525,6 +540,7 @@ class Temperatures:
         Set current target tank heater temperature
         Degrees C (0-60)
         """
+        check_range(temperature, 0, 60, decimals=True)
         command = "SHT," + temperature + "\r"
         self.serialconn.serial_write(command, node_id)
         midas_response = self.serialconn.serial_response("set")
@@ -547,6 +563,7 @@ class Temperatures:
         Set current target auxiliary heater temperature (450 only)
         Degrees C (0-60)
         """
+        check_range(temperature, 0, 60, decimals=True)
         command = "SH2," + temperature + "\r"
         self.serialconn.serial_write(command, node_id)
         midas_response = self.serialconn.serial_response("set")
@@ -569,6 +586,7 @@ class Temperatures:
         Set preheat time
         Seconds (0-600)
         """
+        check_range(time, 0, 600)
         command = "SPH," + time + "\r"
         self.serialconn.serial_write(command, node_id)
         midas_response = self.serialconn.serial_response("set")
@@ -591,6 +609,7 @@ class Temperatures:
         Set Heater 1 duty in %
         %duty ((0-100)
         """
+        check_range(duty, 0, 100)
         command = "SHD," + duty + "\r"
         self.serialconn.serial_write(command, node_id)
         midas_response = self.serialconn.serial_response("set")
@@ -613,6 +632,7 @@ class Temperatures:
         Set Heater 2 duty in %
         %duty ((0-100)
         """
+        check_range(duty, 0, 100)
         command = "SHA," + duty + "\r"
         self.serialconn.serial_write(command, node_id)
         midas_response = self.serialconn.serial_response("set")
@@ -651,6 +671,7 @@ class Pumps:
         Sets the fill pump timeout
         Seconds (0-90)
         """
+        check_range(timeout, 0, 90)
         command = "STO," + timeout + "\r"
         self.serialconn.serial_write(command, node_id)
         midas_response = self.serialconn.serial_response("set")
@@ -674,6 +695,7 @@ class Pumps:
         Set Manual Recirc speed
         Internal (0-700)
         """
+        check_range(speed, 0, 700)
         command = "SMR," + speed + "\r"
         self.serialconn.serial_write(command, node_id)
         midas_response = self.serialconn.serial_response("set")
@@ -696,6 +718,7 @@ class Pumps:
         Set Fill pump speed in ml per min
         ml per minute (0-255)
         """
+        check_range(speed, 0, 255)
         command = "SFS," + speed + "\r"
         self.serialconn.serial_write(command, node_id)
         midas_response = self.serialconn.serial_response("set")
@@ -826,6 +849,7 @@ class Purge:
         Set purge time in 0.1 seconds
         0.1 seconds (0-255), e.g 30 is 3s
         """
+        check_range(time, 0, 255)
         command = "SPT," + time + "\r"
         self.serialconn.serial_write(command, node_id)
         midas_response = self.serialconn.serial_response("set")
@@ -849,6 +873,7 @@ class Purge:
         Set local purge time
         Seconds (0-60)
         """
+        check_range(time, 0, 60)
         command = "SLP," + time + "\r"
         self.serialconn.serial_write(command, node_id)
         midas_response = self.serialconn.serial_response("set")
@@ -935,6 +960,7 @@ class Midas:
         Set active heads
         Binary representation of heads 1,2,4,8,16,32 (max 63) e.g. "15" sets heads 1-4 open
         """
+        check_range(heads, 0, 63)
         command = "SAH," + heads + "\r"
         self.serialconn.serial_write(command, node_id)
         midas_response = self.serialconn.serial_response("set")
@@ -956,6 +982,7 @@ class Midas:
         Set bypass time
         Seconds (0-600)
         """
+        check_range(time, 0, 600)
         command = "SBT," + time + "\r"
         self.serialconn.serial_write(command, node_id)
         midas_response = self.serialconn.serial_response("set")
@@ -1046,6 +1073,7 @@ class Midas:
         Set network ID using a string representation of an int, though commands use letters
         ID = 1-15
         """
+        check_range(network_id, 1, 15)
         command = "SNI," + network_id + "\r"
         self.serialconn.serial_write(command, node_id)
         midas_response = self.serialconn.serial_response("set")
@@ -1101,6 +1129,7 @@ class Midas:
         01000000 00000000 Use manual recirc speed(Not on Midas)
         10000000 00000000 enable pull mode(Not on Midas)
         """
+        check_range(enable_bits, 0, 65535)
         command = "SEB," + enable_bits + "\r"
         self.serialconn.serial_write(command, node_id)
         midas_response = self.serialconn.serial_response("set")
@@ -1156,6 +1185,7 @@ class Midas:
         01000000 00000000 not assigned
         10000000 00000000 not assigned
         """
+        check_range(enable_bits, 0, 65535)
         command = "SEE," + enable_bits + "\r"
         self.serialconn.serial_write(command, node_id)
         midas_response = self.serialconn.serial_response("set")
