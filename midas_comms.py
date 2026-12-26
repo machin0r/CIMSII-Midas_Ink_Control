@@ -72,6 +72,7 @@ class MidasSerial:
         if node_id != 0:
             network_address = chr(ord('@') + node_id)
             command = network_address + command
+        self.serial.reset_input_buffer()  # Drop late replies to earlier commands
         for char in command:
             self.serial.write(bytes(char, 'utf-8'))
             time.sleep(0.004)
