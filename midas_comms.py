@@ -851,12 +851,6 @@ class Midas:
     """
 
     def __init__(self):
-        self.status = Status(self.serialconn)
-        self.pressures = Pressures(self.serialconn)
-        self.temperature = Temperatures(self.serialconn)
-        self.pumps = Pumps(self.serialconn)
-        self.purge = Purge(self.serialconn)
-
         self.firmware_version = ""
         self.serial_number = ""
         self.system_type = ""
@@ -881,6 +875,12 @@ class Midas:
         self.serialconn = MidasSerial(port, baudrate, stopbits,
                                       parity, databits, timeout)
         self.serialconn.open_connection()
+
+        self.status = Status(self.serialconn)
+        self.pressures = Pressures(self.serialconn)
+        self.temperature = Temperatures(self.serialconn)
+        self.pumps = Pumps(self.serialconn)
+        self.purge = Purge(self.serialconn)
 
     def close_serial(self):
         """
