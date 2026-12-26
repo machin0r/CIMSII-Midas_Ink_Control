@@ -36,6 +36,26 @@ class ReplyTest(unittest.TestCase):
         self.assertIs(reply(b",A,\r", "set"), True)
         self.assertIs(reply(b",N,\r", "set"), False)
 
+    def test_rejected_command_raises(self):
+        for data in (b"?,\r", b">,\r"):
+            with self.assertRaises(midas_comms.MidasError):
+                reply(data, "set")
+
+    def test_timeout_raises(self):
+        for data in (b"", b"A,25"):
+            with self.assertRaises(midas_comms.MidasError):
+                reply(data, "get")
+
+    def test_garbled_reply_raises(self):
+        with self.assertRaises(midas_comms.MidasError):
+            reply(b"A,\xff,\r", "get")
+
+    def test_write_to_closed_port_raises(self):
+        conn = midas_comms.MidasSerial("port", 115200, 1, "N", 8, 1)
+        conn.serial = serial.Serial()
+        with self.assertRaises(serial.SerialException):
+            conn.serial_write("STA?\r")
+
 
 if __name__ == "__main__":
     unittest.main()
