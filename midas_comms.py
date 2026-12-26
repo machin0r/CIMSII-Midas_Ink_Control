@@ -95,6 +95,26 @@ class Status:
     This is created with the Midas object
     """
 
+    # Alarm names in bit order, starting from bit 0
+    ALARMS = (
+        "vacuum/pressure alarm",
+        "pump timeout",
+        "ink level warning",
+        "ink bottle empty",
+        "Tank thermocouple fault",
+        "degass fault (if fitted)",
+        "recirc fault (if recirc version)",
+        "Failsafe alarm (float switch in the air bottle)",
+        "meniscus pump running to slow (bleed filter blocked)",
+        "meniscus pump running to fast (air leak)",
+        "recirc pump running to slow (blockage in pipework/head)",
+        "recirc pump running to fast (leak/pump fault)",
+        "unknown alarm (bit 12)",
+        "unknown alarm (bit 13)",
+        "unknown alarm (bit 14)",
+        "unknown alarm (bit 15)",
+    )
+
     def __init__(self, serialconn: MidasSerial):
         self.serialconn = serialconn
         self.status_word = ""
@@ -173,6 +193,7 @@ class Status:
     def get_alarms(self, node_id: int = 0):
         """
         Check current status
+        Returns the active alarms separated by commas, or "None"
         System alarm byte:
         00000000 00000001 vacuum / pressure alarm
         00000000 00000010 pump timeout
@@ -193,33 +214,12 @@ class Status:
         """
         self.serialconn.serial_write("SA1?\r", node_id)
         midas_response = self.serialconn.serial_response("get")
-        match midas_response:
-            case "00000000 00000001":
-                self.alarm = "vacuum/pressure alarm"
-            case "00000000 00000010":
-                self.alarm = "pump timeout"
-            case "00000000 00000100":
-                self.alarm = "ink level warning"
-            case "00000000 00001000":
-                self.alarm = "ink bottle empty"
-            case "00000000 00010000":
-                self.alarm = "Tank thermocouple fault"
-            case "00000000 00100000":
-                self.alarm = "degass fault (if fitted)"
-            case "00000000 01000000":
-                self.alarm = "recirc fault (if recirc version)"
-            case "00000000 10000000":
-                self.alarm = "Failsafe alarm (float switch in the air bottle)"
-            case "00000001 00000000":
-                self.alarm = "meniscus pump running to slow (bleed filter blocked)"
-            case "00000010 00000000":
-                self.alarm = "meniscus pump running to fast (air leak)"
-            case "00000100 00000000":
-                self.alarm = "recirc pump running to slow (blockage in pipework/head)"
-            case "00001000 00000000":
-                self.alarm = "recirc pump running to fast (leak/pump fault)"
-            case _:
-                self.alarm = "None"
+        digits = midas_response.replace(" ", "")
+        # 16 digits is a binary string, anything shorter is its decimal value
+        alarm_bits = int(digits, 2 if len(digits) == 16 else 10)
+        active = [name for bit, name in enumerate(self.ALARMS)
+                  if alarm_bits >> bit & 1]
+        self.alarm = ", ".join(active) or "None"
         return self.alarm
 
     def get_system_running_hours(self, node_id: int = 0):
