@@ -719,7 +719,7 @@ class Pumps:
         allow the setting of the minimum meniscus pressure
         1 or 0
         """
-        self.serialconn.serial_write("SNI?\r", node_id)
+        self.serialconn.serial_write("SMM?\r", node_id)
         self.manual_meniscus_state['actual'] = self.serialconn.serial_response(
             "get")
         return self.manual_meniscus_state['actual']
@@ -730,7 +730,7 @@ class Pumps:
         allow the setting of the minimum meniscus pressure
         1 or 0
         """
-        command = "SNI," + enable + "\r"
+        command = "SMM," + enable + "\r"
         self.serialconn.serial_write(command, node_id)
         midas_response = self.serialconn.serial_response("set")
         if midas_response is True:
